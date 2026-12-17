@@ -1,0 +1,34 @@
+{% extends "layout.html" %}{% block content %}
+<div class="card"><div class="inline"><form method="get"><input type="month" name="month" value="{{month}}"><button>Открыть</button></form></div><h2>📅 {{month_name}}</h2>
+<style>.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}.day{background:#fff;border:1px solid #e3e7eb;border-radius:10px;min-height:125px;padding:7px}.mutedday{opacity:.45}.ev{padding:5px 6px;border-radius:7px;margin-top:5px;font-size:12px;color:#fff}.weekhead{font-size:12px;color:#737b85;text-align:center}</style>
+<div class="cal">{% for n in ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'] %}<div class="weekhead">{{n}}</div>{% endfor %}
+{% for week in weeks %}{% for d in week %}{% if d %}{% set key="%04d-%02d-%02d"|format(y,mo,d) %}<div class="day" data-date="{{key}}" onclick="selectCalendarDay('{{key}}')"><strong>{{d}}</strong>{% else %}<div class="day mutedday">{% endif %}{% if d %}{% for e in events.get(key,[]) %}<div class="ev" style="background:{{e.color or '#64748B'}};{% if e.status == 'перенесено' %}opacity:.45;text-decoration:line-through;{% endif %}"><strong>{{e.start_time}}{% if e.end_time %}–{{e.end_time}}{% endif %}</strong> {{e.title}}<form method="post" action="/delete/event/{{e.id}}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="del" style="color:#fff" onclick="return confirm('Удалить событие?')">×</button></form></div>{% endfor %}{% endif %}</div>{% endfor %}{% endfor %}</div></div>
+<div class="two"><div class="card"><h2>➕ Новое дело</h2><form class="form" method="post" action="/event"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label class="muted small">Выбранная дата</label><input id="event-date" name="event_date" type="date" value="{{month}}-01" required><div class="inline"><input name="start_time" type="time"><input name="end_time" type="time"></div><input name="title" placeholder="Название" required><select name="category_id"><option value="">Без категории</option>{% for c in cats %}<option value="{{c.id}}">{{c.name}}</option>{% endfor %}</select><input name="note" placeholder="Комментарий"><button>Добавить в календарь</button></form></div>
+<div class="card"><h2>🎨 Мои категории</h2><form class="inline" method="post" action="/category"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{month}}"><input name="name" placeholder="Новая категория" required><input name="color" type="color" value="#64748B" style="height:42px;flex:0 0 60px"><button>Добавить</button></form><table>{% for c in cats %}<tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:{{c.color}}"></span> {{c.name}}</td><td class="right">{{c.color}}</td></tr>{% endfor %}</table></div></div>
+<div class="two" style="margin-top:14px">
+<div class="card"><h2>⚡ Шаблон события</h2>
+<p class="muted small">Шаблон запоминает название, длительность и цвет категории. Дату и время ты выбираешь каждый раз.</p>
+<a href="/templates">Открыть шаблоны →</a></div>
+<div class="card"><h2>🟩 Занятия с детьми</h2>
+<p class="muted small">У каждого ребёнка может быть своё время, длительность и предмет.</p>
+<a href="/teaching">Открыть журнал занятий →</a></div>
+</div>
+<script>
+function selectCalendarDay(day) {
+  const input = document.getElementById('event-date');
+  if (input) {
+    input.value = day;
+    input.focus();
+    input.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+  document.querySelectorAll('.day.selected-day').forEach(el => el.classList.remove('selected-day'));
+  const cell = document.querySelector('.day[data-date="' + day + '"]');
+  if (cell) cell.classList.add('selected-day');
+}
+</script>
+<style>
+.day[data-date] { cursor:pointer; }
+.day[data-date]:hover { box-shadow:0 0 0 2px #cbd5e1 inset; }
+.day.selected-day { box-shadow:0 0 0 3px #334155 inset; }
+</style>
+{% endblock %}

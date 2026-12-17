@@ -1,0 +1,57 @@
+{% extends "layout.html" %}{% block content %}
+<div class="card">
+  <h2>🤖 Умный помощник</h2>
+  <p class="muted">Пиши как человеку — не нужны специальные команды и слово «привет».</p>
+  <div class="examples">
+    <button type="button" onclick="fillAssistant('купила молоко за 159 рублей')">«купила молоко за 159 рублей»</button>
+    <button type="button" onclick="fillAssistant('купила носки за 345 рублей')">«купила носки за 345 рублей»</button>
+    <button type="button" onclick="fillAssistant('занятие с Алексом завтра в 15:00')">«занятие с Алексом завтра в 15:00»</button>
+    <button type="button" onclick="fillAssistant('завтра занятие в 15-00')">«завтра занятие в 15-00»</button>
+    <button type="button" onclick="fillAssistant('перенеси занятие с Алексом на завтра в 13:00')">«перенеси занятие с Алексом на завтра в 13:00»</button>
+  </div>
+  <form method="post" class="form" style="margin-top:14px"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <textarea id="assistant-message" name="message" rows="4" placeholder="Напиши, что нужно сделать..." required></textarea>
+    <button>Отправить</button>
+  </form>
+</div>
+{% if pending %}
+<div class="card" style="border-left:5px solid #F59E0B">
+  <h3>⏰ Время занято</h3>
+  <p>{{ pending.prompt }}</p>
+  <p>На выбранное время уже есть другое дело. Что будем сдвигать?</p>
+  <div class="inline">
+    <form method="post" action="/assistant/confirm/{{pending.id}}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Да, сдвигать</button></form>
+    <form method="post" action="/assistant/cancel/{{pending.id}}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button style="background:#64748B">Нет, отменить</button></form>
+  </div>
+</div>
+{% endif %}
+{% if result and result is string %}
+<div class="card"><h3>🤖 Ответ</h3><p>{{ result }}</p></div>
+{% elif result %}
+<div class="card"><h3>🤖 Ответ</h3><p>{{ result["text"] }}</p></div>
+{% endif %}
+<div class="card">
+  <h3>История помощника</h3>
+  {% if messages %}
+    {% for m in messages %}
+      <div style="padding:10px 0;border-bottom:1px solid #edf0f2">
+        <strong>{% if m.role == 'user' %}Вы{% else %}🤖 Помощник{% endif %}</strong>
+        <div style="white-space:pre-wrap;margin-top:4px">{{m.content}}</div>
+        <div class="muted small">{{m.created_at}}</div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted">Пока сообщений нет.</p>
+  {% endif %}
+</div>
+<style>
+.examples{display:flex;gap:8px;flex-wrap:wrap}.examples button{background:#f4f6f8;color:#27313a;border:0;border-radius:9px;padding:8px 10px;font-size:13px;cursor:pointer}.examples button:hover{background:#e9edf1}
+</style>
+<script>
+function fillAssistant(text){
+  const el=document.getElementById('assistant-message');
+  el.value=text;
+  el.focus();
+}
+</script>
+{% endblock %}

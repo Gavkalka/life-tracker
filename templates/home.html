@@ -1,0 +1,78 @@
+{% extends "layout.html" %}{% block content %}
+<div class="card"><form class="inline" method="get"><label>Месяц<input type="month" name="month" value="{{month}}"></label><button>Открыть</button></form></div>
+<div class="grid">
+<div class="card kpi">Доход<strong>{{"%.0f"|format(income)}} ₽</strong><span class="muted">За выбранный месяц</span></div>
+<div class="card kpi">Расходы<strong class="red">{{"%.0f"|format(expense)}} ₽</strong><span class="muted">{{"%.1f"|format(expense/income*100 if income else 0)}}% дохода</span></div>
+<div class="card kpi">Накопления<strong class="blue">{{"%.0f"|format(saving)}} ₽</strong><span class="muted">{{"%.1f"|format(saving/income*100 if income else 0)}}% дохода</span></div>
+<div class="card kpi">Свободно<strong class="green">{{"%.0f"|format(free)}} ₽</strong><span class="muted">{{"%.1f"|format(free/income*100 if income else 0)}}% дохода</span></div>
+</div>
+<div class="card">
+<h2>🛒 Еда + ЖКХ</h2>
+<strong>{{"%.0f"|format(fixed)}} ₽ / {{"%.0f"|format(fixed_budget)}} ₽</strong>
+<p class="muted">Обычная категория расхода. Выбирай её в списке расходов и вводи только сумму.</p>
+<p class="green">Осталось лимита: <strong>{{"%.0f"|format(fixed_left)}} ₽</strong></p>
+<details><summary>Изменить лимит</summary>
+<form class="inline" method="post" action="/settings/fixed-budget" style="margin-top:10px"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="month" value="{{month}}">
+<input name="fixed_budget" type="number" min="0" step="100" value="{{"%.0f"|format(fixed_budget)}}" required>
+<button>Сохранить лимит</button>
+</form></details>
+</div>
+<div class="two">
+<div class="card"><h2>📥 Доходы</h2><form class="form" method="post" action="/income"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{month}}"><input name="source" placeholder="Стипендия / доп. доход" required><input name="amount" type="number" min="0.01" step="0.01" placeholder="Сумма" required><button>Добавить</button></form>
+<table><tr><th>Источник</th><th class="right">Сумма</th><th></th></tr>{% for x in incomes %}<tr><td>{{x.source}}</td><td class="right">{{"%.0f"|format(x.amount)}} ₽</td><td><form method="post" action="/delete/income/{{x.id}}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="del" onclick="return confirm('Удалить?')">×</button></form></td></tr>{% endfor %}</table></div>
+<div class="card"><h2>📤 Расходы</h2>
+<form class="form" method="post" action="/expense"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="month" value="{{month}}">
+<select name="category"><option>Еда + ЖКХ</option><option>Ozon / маркетплейсы</option><option>Электроэпиляция</option><option>Автошкола</option><option>Интернет</option><option>Одежда</option><option>Здоровье</option><option>Развлечения</option><option>Другое</option></select>
+<input name="amount" type="number" min="0.01" step="0.01" placeholder="Сумма" required>
+<label class="muted small">Дата покупки</label>
+<input name="purchase_date" type="date" value="{{default_purchase_date}}" min="{{month}}-01" max="{{month_last_date}}" required>
+<input id="expense-note" name="note" placeholder="Комментарий для подробных расходов">
+<button>Добавить</button></form>
+<table><tr><th>Категория</th><th class="right">Сумма</th><th class="right">% дохода</th><th></th></tr>{% for x in cats %}<tr><td>{{x.category}}</td><td class="right">{{"%.0f"|format(x.total)}} ₽</td><td class="right">{{"%.1f"|format(x.total/income*100 if income else 0)}}%</td></tr>{% endfor %}</table></div></div>
+
+<div class="card">
+<h2>🧾 Расходы — можно редактировать</h2>
+<p class="muted">Каждая запись редактируется отдельно. «Еда + ЖКХ» — обычная категория расхода с лимитом.</p>
+<table>
+<tr><th>Дата</th><th>Категория</th><th class="right">Сумма</th><th>Комментарий</th><th></th></tr>
+{% for x in expenses %}
+<tr>
+<td>{{x.purchase_date or "—"}}</td>
+<td>{{x.category}}</td>
+<td class="right">{{"%.0f"|format(x.amount)}} ₽</td>
+<td>{{x.note or "—"}}</td>
+<td class="right">
+<details>
+<summary>Изменить</summary>
+<form class="form" method="post" action="/expense/edit/{{x.id}}" style="min-width:180px;margin-top:8px"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="month" value="{{month}}">
+<select name="category">
+{% if x.category not in ["Еда + ЖКХ","Ozon / маркетплейсы","Электроэпиляция","Автошкола","Интернет","Одежда","Здоровье","Развлечения","Другое"] %}<option selected>{{x.category}}</option>{% endif %}
+<option {% if x.category=="Еда + ЖКХ" %}selected{% endif %}>Еда + ЖКХ</option>
+<option {% if x.category=="Ozon / маркетплейсы" %}selected{% endif %}>Ozon / маркетплейсы</option>
+<option {% if x.category=="Электроэпиляция" %}selected{% endif %}>Электроэпиляция</option>
+<option {% if x.category=="Автошкола" %}selected{% endif %}>Автошкола</option>
+<option {% if x.category=="Интернет" %}selected{% endif %}>Интернет</option>
+<option {% if x.category=="Одежда" %}selected{% endif %}>Одежда</option>
+<option {% if x.category=="Здоровье" %}selected{% endif %}>Здоровье</option>
+<option {% if x.category=="Развлечения" %}selected{% endif %}>Развлечения</option>
+<option {% if x.category=="Другое" %}selected{% endif %}>Другое</option>
+</select>
+<input name="amount" type="number" min="0.01" step="0.01" value="{{x.amount}}" required>
+<label class="muted small">Дата покупки</label>
+<input name="purchase_date" type="date" value="{{x.purchase_date or month + '-01'}}" min="{{month}}-01" max="{{month_last_date}}" required>
+<input class="expense-note-edit" name="note" value="{{x.note or ''}}" placeholder="Комментарий">
+<button>Сохранить</button>
+</form>
+<form method="post" action="/delete/expense/{{x.id}}" style="margin-top:6px"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="del" onclick="return confirm('Удалить этот расход?')">Удалить</button></form>
+</details>
+</td></tr>
+{% endfor %}
+</table></div>
+<div class="two">
+<div class="card"><h2>✈️ Отпуск</h2><p><strong>10 000 ₽ / месяц</strong></p>{% set vac=savings|selectattr("goal","equalto","Отпуск")|list %}{% if vac|length %}<p class="green">☑ Отложено в этом месяце</p><form method="post" action="/vacation"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{month}}"><input type="hidden" name="checked" value="0"><button>Снять отметку</button></form>{% else %}<p>☐ Пока не отложено</p><form method="post" action="/vacation"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{month}}"><input type="hidden" name="checked" value="1"><button>☑ Я отложила 10 000 ₽</button></form>{% endif %}</div>
+<div class="card"><h2>🎯 Цели</h2>{% for g in goals if g.target>0 %}<p><strong>{{g.name}}</strong> — {{"%.0f"|format(g.saved)}} / {{"%.0f"|format(g.target)}} ₽</p>{% endfor %}<p class="muted">Подробное пополнение можно делать через форму ниже.</p>
+<form class="form" method="post" action="/saving"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{month}}"><select name="goal">{% for g in goals %}<option>{{g.name}}</option>{% endfor %}</select><input name="amount" type="number" min="0.01" step="0.01" placeholder="Сумма накопления" required><button>Добавить накопление</button></form></div></div>
+{% endblock %}

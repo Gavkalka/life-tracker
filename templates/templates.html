@@ -1,0 +1,8 @@
+{% extends "layout.html" %}{% block content %}
+<div class="two">
+<div class="card"><h2>⚡ Шаблоны событий</h2><p class="muted">Создай один раз «Вождение», «Пара», «Электроэпиляция» или любой свой шаблон.</p>
+<form class="form" method="post" action="/template"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input name="name" placeholder="Название шаблона" required><input name="default_title" placeholder="Название события" required><input name="default_duration" type="number" min="1" value="60" placeholder="Минут"><select name="category_id">{% for c in cats %}<option value="{{c.id}}">{{c.name}}</option>{% endfor %}</select><button>Сохранить шаблон</button></form></div>
+<div class="card"><h2>Мои шаблоны</h2><table><tr><th>Шаблон</th><th>Время</th><th>Цвет</th></tr>{% for t in templates %}<tr><td>{{t.name}}<div class="muted small">{{t.default_title}}</div></td><td>{{t.default_duration}} мин.</td><td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:{{t.color or '#64748B'}}"></span> {{t.cat}}</td></tr>{% endfor %}</table></div>
+</div>
+<div class="card"><h2>Создать событие из шаблона</h2><form class="inline" method="post" action="/event/from-template"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><select name="template_id">{% for t in templates %}<option value="{{t.id}}">{{t.name}}</option>{% endfor %}</select><input name="event_date" type="date" required><input name="start_time" type="time" required><input name="end_time" type="time"><input name="title" placeholder="Можно изменить название"><button>Создать</button></form></div>
+{% endblock %}

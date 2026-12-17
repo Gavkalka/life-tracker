@@ -1,0 +1,69 @@
+{% extends "layout.html" %}{% block content %}
+<div class="card">
+  <h2>♟️ Шахматы — занятия с детьми</h2>
+  <p class="muted">Предмет фиксирован: шахматы. У каждого ребёнка своё расписание, длительность и при необходимости стоимость занятия.</p>
+  <form class="inline" method="get">
+    <label>Месяц<input type="month" name="month" value="{{month}}"></label>
+    <button>Показать статистику</button>
+  </form>
+</div>
+
+<div class="grid">
+  <div class="card kpi"><span>Занятий</span><strong>{{total.sessions}}</strong></div>
+  <div class="card kpi"><span>Часов</span><strong>{{"%.1f"|format(total.hours)}}</strong></div>
+  <div class="card kpi"><span>Начислено</span><strong>{{"%.0f"|format(total.income)}} ₽</strong></div>
+  <div class="card kpi"><span>Детей</span><strong>{{stats|length}}</strong></div>
+</div>
+
+<div class="two">
+<div class="card">
+<h2>➕ Новое занятие</h2>
+<form class="form" method="post" action="/teaching"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input name="session_date" type="date" value="{{today}}" required>
+  <div class="inline"><input name="start_time" type="time" required><input name="end_time" type="time" required></div>
+  <input name="child_name" list="children" placeholder="Имя ребёнка" required>
+  <datalist id="children">{% for c in children %}<option value="{{c.name}}">{% endfor %}</datalist>
+  <input name="cost" type="number" step="0.01" placeholder="Стоимость занятия, ₽ (необязательно)">
+  <input name="note" placeholder="Комментарий / тема занятия">
+  <button>Добавить занятие</button>
+</form>
+</div>
+
+<div class="card">
+<h2>👧 Дети</h2>
+<form class="inline" method="post" action="/teaching/child"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input name="name" placeholder="Добавить ребёнка" required><button>Добавить</button>
+</form>
+<table><tr><th>Ребёнок</th><th></th></tr>
+{% for c in children %}<tr><td>{{c.name}}</td><td><form method="post" action="/teaching/child/delete/{{c.id}}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="del" onclick="return confirm('Убрать ребёнка из списка? История занятий сохранится.')">×</button></form></td></tr>{% endfor %}
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>📊 Статистика за {{month}}</h2>
+<table><tr><th>Ребёнок</th><th class="right">Занятий</th><th class="right">Часов</th><th class="right">Стоимость</th></tr>
+{% for s in stats %}<tr><td><strong>{{s.child_name}}</strong></td><td class="right">{{s.sessions}}</td><td class="right">{{"%.1f"|format(s.hours)}}</td><td class="right">{{"%.0f"|format(s.income)}} ₽</td></tr>{% endfor %}
+</table></div>
+
+<div class="card">
+<h2>📚 Все занятия</h2>
+<table><tr><th>Дата</th><th>Время</th><th>Статус</th><th>Ребёнок</th><th>Предмет</th><th>Стоимость</th><th>Комментарий</th><th></th></tr>
+{% for s in sessions %}
+<tr><td>{{s.session_date}}</td><td>{{s.start_time}}–{{s.end_time}}</td><td>{{"Перенесено" if s.status == "перенесено" else "Активно"}}</td><td><strong>{{s.child_name}}</strong></td><td>♟️ Шахматы</td><td>{{"%.0f"|format(s.cost or 0)}} ₽</td><td>{{s.note}}</td>
+<td>
+<a href="#edit{{s.id}}">Изменить</a>
+<form method="post" action="/delete/teaching/{{s.id}}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="del" onclick="return confirm('Удалить занятие?')">×</button></form>
+</td></tr>
+<tr id="edit{{s.id}}" style="background:#fafafa"><td colspan="8">
+<form class="inline" method="post" action="/teaching/edit/{{s.id}}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input name="session_date" type="date" value="{{s.session_date}}" required>
+<input name="start_time" type="time" value="{{s.start_time}}" required>
+<input name="end_time" type="time" value="{{s.end_time}}" required>
+<input name="child_name" value="{{s.child_name}}" required>
+<input name="cost" type="number" step="0.01" value="{{s.cost or 0}}">
+<input name="note" value="{{s.note}}">
+<button>Сохранить</button>
+</form></td></tr>
+{% endfor %}</table></div>
+{% endblock %}

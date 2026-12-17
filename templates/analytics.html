@@ -1,0 +1,6 @@
+{% extends "layout.html" %}{% block content %}
+<div class="card"><h2>📊 Аналитика</h2><p class="muted">Последние месяцы. Так видно, как меняется финансовая нагрузка и накопления.</p>
+<table><tr><th>Месяц</th><th class="right">Доход</th><th class="right">Расходы</th><th class="right">Накопления</th><th class="right">Остаток</th></tr>
+{% for m in months %}<tr><td>{{m.month}}</td><td class="right">{{"%.0f"|format(m.income)}} ₽</td><td class="right">{{"%.0f"|format(m.expense)}} ₽</td><td class="right">{{"%.0f"|format(m.saving)}} ₽</td><td class="right">{{"%.0f"|format(m.income-m.expense-m.saving)}} ₽</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Расходы по категориям за всё время</h2><table><tr><th>Категория</th><th class="right">Сумма</th></tr>{% for x in bycat %}<tr><td>{{x.category}}</td><td class="right">{{"%.0f"|format(x.total)}} ₽</td></tr>{% endfor %}</table></div>
+{% endblock %}

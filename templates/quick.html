@@ -1,0 +1,10 @@
+{% extends "layout.html" %}{% block content %}
+<div class="card"><h2>➕ Быстро добавить</h2><div class="grid">
+<a class="card" href="/?month={{request.args.get('month','')}}">💰 Финансовую запись</a>
+<a class="card" href="/calendar">📅 Дело в календарь</a>
+<a class="card" href="/plans">📝 План</a>
+<a class="card" href="/exercise">🏃 Выполнение упражнения</a>
+<a class="card" href="/shopping">🛒 Продукт в список покупок</a>
+<a class="card" href="/food">🍲 Заготовку / блюдо</a><a class="card" href="/teaching">♟️ Занятие по шахматам</a>
+</div></div>
+{% endblock %}
